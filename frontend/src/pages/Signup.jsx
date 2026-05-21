@@ -21,7 +21,7 @@ const Signup = () => {
         password: password
       };
       
-      const res = await axios.post('http://localhost:5000/api/auth/register', userData);
+      const res = await axios.post('https://part-time-job.onrender.com/api/auth/register', userData);
       login(res.data.user);
       
       navigate('/role-selection');

@@ -19,9 +19,9 @@ const Dashboard = () => {
       const userId = user._id || user.id || user.email;
       console.log('Dashboard: Fetching jobs for identifier:', userId);
       
-      let endpoint = `http://localhost:5000/api/jobs/user/${userId}`;
+      let endpoint = `https://part-time-job.onrender.com/api/jobs/user/${userId}`;
       if (user.role === 'Job Seeker' || user.role === 'Worker') {
-        endpoint = `http://localhost:5000/api/jobs/applied/${userId}`;
+        endpoint = `https://part-time-job.onrender.com/api/jobs/applied/${userId}`;
       }
       
       const res = await axios.get(endpoint);

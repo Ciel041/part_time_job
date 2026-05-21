@@ -13,7 +13,7 @@ const RoleSelection = () => {
     setLoading(true);
     try {
       if (user.id !== '1') { // Real backend
-        await axios.post('http://localhost:5000/api/auth/select-role', { userId: user._id, role });
+        await axios.post('https://part-time-job.onrender.com/api/auth/select-role', { userId: user._id, role });
       }
       updateRole(role);
       navigate('/dashboard');

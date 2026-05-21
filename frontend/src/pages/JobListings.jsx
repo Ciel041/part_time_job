@@ -30,7 +30,7 @@ const JobListings = () => {
     setApplyingTo(jobId);
     try {
       const userId = user._id || user.id;
-      await axios.post(`http://localhost:5000/api/jobs/${jobId}/apply`, { userId });
+      await axios.post(`https://part-time-job.onrender.com/api/jobs/${jobId}/apply`, { userId });
       
       // Update local state to reflect the application
       setJobs(jobs.map(job => {
@@ -56,7 +56,7 @@ const JobListings = () => {
         if (category !== 'All') params.category = category;
         if (maxPrice < 200) params.maxPrice = maxPrice;
         
-        const res = await axios.get('http://localhost:5000/api/jobs', { params });
+        const res = await axios.get('https://part-time-job.onrender.com/api/jobs', { params });
         setJobs(res.data);
         setError(null);
       } catch (err) {

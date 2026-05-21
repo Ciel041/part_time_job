@@ -24,7 +24,7 @@ const PostJobModal = ({ isOpen, onClose, userId, onJobPosted }) => {
     setError(null);
 
     try {
-      const res = await axios.post('http://localhost:5000/api/jobs', {
+      const res = await axios.post('https://part-time-job.onrender.com/api/jobs', {
         ...formData,
         price: Number(formData.price),
         homeowner: userId,

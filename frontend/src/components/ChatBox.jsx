@@ -19,7 +19,7 @@ const ChatBox = ({ jobId, homeownerId, applicantId, onClose, jobTitle }) => {
 
   const fetchMessages = async () => {
     try {
-      const res = await axios.get(`http://localhost:5000/api/messages/${jobId}/${currentUserId}/${otherUserId}`);
+      const res = await axios.get(`https://part-time-job.onrender.com/api/messages/${jobId}/${currentUserId}/${otherUserId}`);
       setMessages(res.data);
     } catch (err) {
       console.error('Error fetching messages:', err);
@@ -55,7 +55,7 @@ const ChatBox = ({ jobId, homeownerId, applicantId, onClose, jobTitle }) => {
     setNewMessage('');
 
     try {
-      await axios.post('http://localhost:5000/api/messages', {
+      await axios.post('https://part-time-job.onrender.com/api/messages', {
         jobId,
         senderId: currentUserId,
         receiverId: otherUserId,

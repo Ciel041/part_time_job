@@ -1,0 +1,31 @@
+# Dependencies (high token waste)
+node_modules/
+**/node_modules/
+
+# Lockfiles
+package-lock.json
+**/package-lock.json
+
+# Build outputs & compiled artifacts
+dist/
+dist-ssr/
+build/
+**/dist/
+**/dist-ssr/
+**/build/
+.vite/
+**/.vite/
+coverage/
+*.min.js
+*.min.css
+*.map
+*.tsbuildinfo
+
+# Logs & local environment secrets
+logs/
+**/logs/
+*.log
+.env
+.env.*
+**/.env
+**/.env.*

@@ -1,116 +1,241 @@
-import React from 'react';
-import { X, MapPin, DollarSign, Calendar, User, FileText } from 'lucide-react';
+import { useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  X,
+  MapPin,
+  Calendar,
+  Clock,
+  FileText,
+  ShieldCheck,
+  CheckCircle,
+  Loader2,
+  MessageSquare,
+  AlertCircle
+} from 'lucide-react';
 
-const JobDetailsModal = ({ isOpen, onClose, job, onApply, applyingTo, user }) => {
-  if (!isOpen || !job) return null;
+const JobDetailsModal = ({ isOpen, onClose, job, onApply, applyingTo, user, feedback }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   const userId = user?._id || user?.id;
-  const hasApplied = job.applicants?.includes(userId);
+  const hasApplied = job?.applicants?.some((a) => String(a?._id || a) === String(userId));
+  const isInactive = job?.status && job.status !== 'Open';
+  const homeownerName = job?.homeowner?.name || 'Local Homeowner';
+  const coverImage = job?.image || job?.images?.[0];
+  const isHomeownerViewer =
+    user?.role === 'Homeowner' || String(user?.role || '').toLowerCase() === 'admin';
+
+  const handleOpenChat = () => {
+    if (!job) return;
+    window.dispatchEvent(
+      new CustomEvent('openChat', {
+        detail: {
+          jobId: job._id,
+          homeownerId: job.homeowner?._id || job.homeowner,
+          applicantId: userId,
+          jobTitle: job.title
+        }
+      })
+    );
+    onClose();
+  };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-gray-900 w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
-        {/* Header Image */}
-        <div className="h-48 relative flex-shrink-0">
-          <img 
-            src={job.image || 'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=800&q=80'} 
-            alt={job.title} 
-            className="w-full h-full object-cover" 
-          />
-          <button 
-            onClick={onClose} 
-            className="absolute top-4 right-4 p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors backdrop-blur-md"
+    <AnimatePresence>
+      {isOpen && job && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4"
+          onClick={onClose}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="job-modal-title"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="bg-white w-full max-w-2xl rounded-2xl border border-stone-200/90 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
           >
-            <X size={24} />
-          </button>
-          <div className="absolute bottom-4 left-4 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm px-4 py-1.5 rounded-full text-sm font-bold text-primary shadow-sm">
-            {job.category}
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="p-8 overflow-y-auto">
-          <div className="flex justify-between items-start mb-6">
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-white leading-tight">{job.title}</h2>
-            <div className="flex items-center text-green-600 font-bold text-2xl bg-green-50 dark:bg-green-900/30 px-4 py-2 rounded-2xl">
-              <DollarSign size={24} />
-              <span>{job.price}</span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 mb-8">
-            <div className="flex items-center space-x-3 text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 p-4 rounded-2xl">
-              <div className="bg-indigo-100 dark:bg-indigo-900/50 p-2 rounded-xl text-indigo-600 dark:text-indigo-400">
-                <MapPin size={20} />
+            {/* Optional Image Banner if provided */}
+            {coverImage && (
+              <div className="h-44 sm:h-52 relative flex-shrink-0 bg-stone-100">
+                <img src={coverImage} alt={job.title} className="w-full h-full object-cover" />
               </div>
-              <span className="font-medium">{job.location}</span>
-            </div>
-            <div className="flex items-center space-x-3 text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 p-4 rounded-2xl">
-              <div className="bg-blue-100 dark:bg-blue-900/50 p-2 rounded-xl text-blue-600 dark:text-blue-400">
-                <Calendar size={20} />
-              </div>
-              <span className="font-medium">
-                {new Date(job.createdAt).toLocaleDateString()}
-              </span>
-            </div>
-          </div>
-
-          <div className="mb-8">
-            <div className="flex items-center space-x-2 mb-3 text-gray-900 dark:text-white font-bold text-lg">
-              <FileText size={20} className="text-primary" />
-              <h3>Task Description</h3>
-            </div>
-            <p className="text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap bg-gray-50 dark:bg-gray-800/50 p-6 rounded-2xl border border-gray-100 dark:border-gray-700">
-              {job.description || "No description provided."}
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 bg-primary/10 text-primary rounded-full flex items-center justify-center font-bold text-xl">
-                {job.homeowner?.name ? job.homeowner.name.charAt(0) : 'U'}
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 font-medium uppercase tracking-wider">Posted by</p>
-                <p className="font-bold text-gray-900 dark:text-white">{job.homeowner?.name || 'User'}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Footer Actions */}
-        <div className="p-6 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 flex-shrink-0 flex gap-4">
-          <button 
-            onClick={(e) => onApply(e, job._id)}
-            disabled={hasApplied || applyingTo === job._id}
-            className={`flex-1 py-4 rounded-2xl font-bold text-lg flex items-center justify-center transition-all shadow-lg ${
-              hasApplied 
-                ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400 cursor-not-allowed shadow-none'
-                : 'bg-primary hover:bg-indigo-700 text-white hover:shadow-primary/25 hover:-translate-y-0.5'
-            }`}
-          >
-            {applyingTo === job._id ? (
-              <span className="flex items-center"><svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Applying...</span>
-            ) : hasApplied ? (
-              'Application Submitted'
-            ) : (
-              'Apply for this Task'
             )}
-          </button>
-          
-          {hasApplied && (
-            <button 
-              onClick={() => window.dispatchEvent(new CustomEvent('openChat', { 
-                detail: { jobId: job._id, homeownerId: job.homeowner?._id || job.homeowner, jobTitle: job.title } 
-              }))}
-              className="flex-1 py-4 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 rounded-2xl font-bold text-lg flex items-center justify-center transition-all"
-            >
-              Message Poster
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+
+            {/* Structured Header */}
+            <div className="px-6 pt-6 pb-5 border-b border-stone-200/80 bg-stone-50/60 flex-shrink-0">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200/80">
+                    {job.category || 'General'}
+                  </span>
+                  <span
+                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
+                      job.status === 'Completed' || job.status === 'Closed'
+                        ? 'bg-stone-200/80 text-slate-700'
+                        : 'bg-emerald-50 text-emerald-800 border border-emerald-200/70'
+                    }`}
+                  >
+                    {job.status || 'Open'}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close modal"
+                  className="p-2 -mt-1 -mr-1 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-stone-200/60 transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div className="mt-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <h2
+                  id="job-modal-title"
+                  className="font-display text-2xl sm:text-[1.7rem] font-extrabold text-slate-900 leading-tight"
+                >
+                  {job.title}
+                </h2>
+
+                <div className="self-start flex-shrink-0 bg-amber-50 text-amber-800 border border-amber-200/90 px-4 py-2 rounded-xl font-display font-extrabold text-xl sm:text-2xl tabular-nums shadow-2xs">
+                  ${job.price}
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-600">
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <MapPin size={15} className="text-teal-700 flex-shrink-0" />
+                  <span>{job.location || 'Local / Remote'}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Clock size={15} className="text-amber-600 flex-shrink-0" />
+                  <span>{isInactive ? job.status : 'Flexible schedule'}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Calendar size={15} className="text-slate-500 flex-shrink-0" />
+                  <span>Posted {new Date(job.createdAt).toLocaleDateString()}</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Scrollable Body */}
+            <div className="p-6 space-y-6 overflow-y-auto flex-1">
+              {feedback && (
+                <div
+                  role="status"
+                  className={`p-3.5 rounded-xl border text-sm font-medium flex items-center gap-2 ${
+                    feedback.type === 'success'
+                      ? 'bg-teal-50 border-teal-200 text-teal-900'
+                      : 'bg-red-50 border-red-200 text-red-800'
+                  }`}
+                >
+                  {feedback.type === 'success' ? (
+                    <CheckCircle size={17} className="text-teal-700 flex-shrink-0" />
+                  ) : (
+                    <AlertCircle size={17} className="text-red-600 flex-shrink-0" />
+                  )}
+                  <span>{feedback.message}</span>
+                </div>
+              )}
+
+              {/* Task Description */}
+              <div>
+                <div className="flex items-center gap-2 mb-2.5 text-slate-900 font-display font-bold text-base">
+                  <FileText size={18} className="text-teal-700" />
+                  <h3>Task Description</h3>
+                </div>
+                <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-5">
+                  <p className="text-slate-700 text-sm sm:text-base leading-relaxed whitespace-pre-wrap">
+                    {job.description || 'No description provided.'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Homeowner Info Card */}
+              <div className="bg-white border border-stone-200/80 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 shadow-2xs">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-12 h-12 rounded-full bg-teal-700 text-white flex items-center justify-center font-display font-bold text-lg flex-shrink-0">
+                    {homeownerName.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                      Posted by Homeowner
+                    </p>
+                    <p className="font-display font-bold text-slate-900 text-base truncate">
+                      {homeownerName}
+                    </p>
+                  </div>
+                </div>
+
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200/70 flex-shrink-0">
+                  <ShieldCheck size={14} className="text-teal-700" />
+                  <span>Verified</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Sticky Footer Actions */}
+            <div className="px-6 py-4 border-t border-stone-200/80 bg-stone-50/80 flex-shrink-0 flex flex-col sm:flex-row gap-3">
+              {onApply && !isHomeownerViewer && (
+                <button
+                  type="button"
+                  onClick={(e) => onApply(e, job._id)}
+                  disabled={hasApplied || isInactive || applyingTo === job._id}
+                  className={`flex-1 py-3 px-5 rounded-xl font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all focus:outline-none focus:ring-2 focus:ring-teal-500/30 ${
+                    hasApplied
+                      ? 'bg-teal-50 text-teal-800 border border-teal-200/80 cursor-default'
+                      : isInactive
+                      ? 'bg-stone-200 text-slate-600 cursor-not-allowed'
+                      : 'bg-teal-700 hover:bg-teal-800 text-white shadow-xs hover:-translate-y-0.5'
+                  }`}
+                >
+                  {applyingTo === job._id ? (
+                    <>
+                      <Loader2 className="animate-spin" size={18} />
+                      <span>Applying...</span>
+                    </>
+                  ) : hasApplied ? (
+                    <>
+                      <CheckCircle size={18} />
+                      <span>Application Submitted</span>
+                    </>
+                  ) : isInactive ? (
+                    <span>{job.status === 'Completed' ? 'Task Completed' : 'Applications Closed'}</span>
+                  ) : (
+                    <span>Apply for this Task</span>
+                  )}
+                </button>
+              )}
+
+              {hasApplied && (
+                <button
+                  type="button"
+                  onClick={handleOpenChat}
+                  className="flex-1 py-3 px-5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/90 font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all focus:outline-none focus:ring-2 focus:ring-teal-500/30"
+                >
+                  <MessageSquare size={18} />
+                  <span>Message Poster</span>
+                </button>
+              )}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 
